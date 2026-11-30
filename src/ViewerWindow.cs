@@ -1055,9 +1055,14 @@ namespace PixView
             return Math.Max(lo, Math.Min(hi, c));
         }
 
+        // Step zoom (wheel, +/-, buttons) never skips 100%: a step that would cross it stops there,
+        // so actual size is always reachable whatever scale the photo started from.
         void ZoomBy(double factor, Point p)
         {
-            ZoomTo(tS * factor, p);
+            const double Eps = 1e-4;
+            double ns = tS * factor;
+            if ((tS < 1 - Eps && ns > 1 + Eps) || (tS > 1 + Eps && ns < 1 - Eps)) ns = 1;
+            ZoomTo(ns, p);
         }
 
         void ZoomTo(double scale, Point p)
