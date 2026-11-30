@@ -17,6 +17,7 @@ namespace PixView
         const double ResizeBorder = 6;                     // grab width of the windowed resize edges
 
         bool windowed;
+        Rect? lastWindowedBounds;   // where the user left the window, restored by the button / F11
         bool barPressed;
         Point barPressPoint;
         readonly SolidColorBrush windowedBrush = Frozen(Color.FromRgb(0x1C, 0x1C, 0x1C));
@@ -105,7 +106,8 @@ namespace PixView
         void ToggleWindowed()
         {
             if (windowed) EnterFull();
-            else EnterWindowed(new Point(ActualWidth / 2, ActualHeight / 2));
+            else if (lastWindowedBounds.HasValue && WorkArea().IntersectsWith(lastWindowedBounds.Value)) EnterWindowed(lastWindowedBounds.Value);
+            else EnterWindowed(null);
         }
 
         // Work area of the monitor the window is on, in DIPs.
@@ -119,8 +121,9 @@ namespace PixView
         }
 
         // Shrinks the window to the photo (fitted into most of the screen) plus the bars, keeping the
-        // point that was under the cursor (anchor, in window coordinates) under the cursor.
-        void EnterWindowed(Point anchor)
+        // point that was under the cursor (anchor, in window coordinates) under the cursor, or
+        // centered on the screen without an anchor.
+        void EnterWindowed(Point? anchor)
         {
             var wa = WorkArea();
             double bars = topBar.ActualHeight + bottomBar.ActualHeight + FitPad;
@@ -137,12 +140,27 @@ namespace PixView
             w = Math.Max(MinWindowW, Math.Min(maxW, w));
             h = Math.Max(MinWindowH, Math.Min(maxH, h));
 
-            // keep the grab point at the same relative x and the same y offset inside the top bar
-            double fx = ActualWidth > 0 ? anchor.X / ActualWidth : 0.5;
-            var screenAnchor = new Point(Left + anchor.X, Top + anchor.Y);
-            double left = screenAnchor.X - fx * w, top = screenAnchor.Y - Math.Min(anchor.Y, topBar.ActualHeight / 2);
-            left = Math.Max(wa.Left, Math.Min(wa.Right - w, left));
-            top = Math.Max(wa.Top, Math.Min(wa.Bottom - h, top));
+            double left, top;
+            if (anchor.HasValue)
+            {
+                var a = anchor.Value;
+                // keep the grab point at the same relative x and the same y offset inside the top bar
+                double fx = ActualWidth > 0 ? a.X / ActualWidth : 0.5;
+                left = Left + a.X - fx * w;
+                top = Top + a.Y - Math.Min(a.Y, topBar.ActualHeight / 2);
+            }
+            else { left = wa.Left + (wa.Width - w) / 2; top = wa.Top + (wa.Height - h) / 2; }
+            EnterWindowed(new Rect(left, top, w, h));
+        }
+
+        // Switches to the windowed layout at the given bounds, kept inside the work area.
+        void EnterWindowed(Rect r)
+        {
+            var wa = WorkArea();
+            double w = Math.Max(MinWindowW, Math.Min(wa.Width, r.Width));
+            double h = Math.Max(MinWindowH, Math.Min(wa.Height, r.Height));
+            double left = Math.Max(wa.Left, Math.Min(wa.Right - w, r.Left));
+            double top = Math.Max(wa.Top, Math.Min(wa.Bottom - h, r.Top));
 
             windowed = true;
             Background = windowedBrush;
@@ -157,6 +175,7 @@ namespace PixView
 
         void EnterFull()
         {
+            if (windowed) lastWindowedBounds = new Rect(Left, Top, Width, Height);
             var wa = WorkArea();
             windowed = false;
             ApplyResizeMode();
