@@ -8,11 +8,13 @@ namespace PixView
 {
     // Two layouts: "full" covers the monitor's work area (the taskbar stays visible) over a dimmed
     // desktop snapshot; "windowed" is a movable window sized to the photo. Dragging the top bar
-    // switches to windowed; a double-click on it (or F11) goes back to full.
+    // switches to windowed; a double-click on it (or F11) goes back to full. Only the windowed
+    // layout can be resized by its edges.
     partial class ViewerWindow
     {
         const double MinWindowW = 760, MinWindowH = 480;   // toolbar and filmstrip still fit
         const double WindowedScreenShare = 0.85;           // largest windowed size, of the work area
+        const double ResizeBorder = 6;                     // grab width of the windowed resize edges
 
         bool windowed;
         bool barPressed;
@@ -21,23 +23,40 @@ namespace PixView
 
         // A WindowStyle=None window has no WS_CAPTION / WS_MINIMIZEBOX, so Windows neither animates
         // minimize/restore nor lets the taskbar button minimize it. Instead the window keeps the
-        // normal style (CanMinimize = minimize box, no resize border) and WindowChrome shrinks the
-        // caption and frame to nothing, so it still looks frameless.
+        // normal style (minimize box; a resize border only when windowed) and WindowChrome shrinks
+        // the caption and frame to nothing, so it still looks frameless.
         void SetupChrome()
         {
             WindowStyle = WindowStyle.SingleBorderWindow;
-            ResizeMode = ResizeMode.CanMinimize;
+            ApplyResizeMode();
+            // DWM resets the attributes set before the window is first shown, so apply them again then
+            SourceInitialized += (s, e) => UpdateCorners();
+            ContentRendered += (s, e) => UpdateCorners();
+            // Aero Snap to the top edge, Win+Up or the system menu maximize a resizable window:
+            // treat that as "full" instead, which is this app's own maximized layout.
+            StateChanged += (s, e) =>
+            {
+                if (WindowState != WindowState.Maximized) return;
+                WindowState = WindowState.Normal;
+                if (windowed) Dispatcher.BeginInvoke(new Action(EnterFull));
+            };
+        }
+
+        // Windowed: resizable with the mouse by an invisible border (WS_THICKFRAME is needed for
+        // the system's sizing loop). Full: fixed, it always matches the work area.
+        void ApplyResizeMode()
+        {
+            ResizeMode = windowed ? ResizeMode.CanResize : ResizeMode.CanMinimize;
+            MinWidth = windowed ? MinWindowW : 0;
+            MinHeight = windowed ? MinWindowH : 0;
             System.Windows.Shell.WindowChrome.SetWindowChrome(this, new System.Windows.Shell.WindowChrome
             {
                 CaptionHeight = 0,
                 GlassFrameThickness = new Thickness(0),
-                ResizeBorderThickness = new Thickness(0),
+                ResizeBorderThickness = new Thickness(windowed ? ResizeBorder : 0),
                 CornerRadius = new CornerRadius(0),
                 UseAeroCaptionButtons = false
             });
-            // DWM resets the attributes set before the window is first shown, so apply them again then
-            SourceInitialized += (s, e) => UpdateCorners();
-            ContentRendered += (s, e) => UpdateCorners();
         }
 
         // Windows 11 rounds captioned windows and draws a light 1 px frame: fine (with a dark frame)
@@ -127,6 +146,7 @@ namespace PixView
 
             windowed = true;
             Background = windowedBrush;
+            ApplyResizeMode();
             UpdateMaxButton();
             UpdateCorners();
             Left = left; Top = top; Width = w; Height = h;
@@ -139,6 +159,7 @@ namespace PixView
         {
             var wa = WorkArea();
             windowed = false;
+            ApplyResizeMode();
             UpdateMaxButton();
             UpdateCorners();
             // the desktop snapshot only matches the monitor it was taken on
