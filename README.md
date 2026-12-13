@@ -40,7 +40,9 @@ A lightweight alternative to Windows Photo Viewer and the Photos app.
 winget install Profesor08.PixView
 ```
 
-Then type `pixview` in a terminal or the Run box (Win+R) to start it.
+Then type `pixview` in a terminal or the Run box (Win+R) to start it. On its first start the winget copy adds itself to the Start menu, so Windows Search finds it from then on.
+
+A downloaded exe does not add anything by itself: use **Settings → Add to Start menu**. The same place removes the shortcut; do that before you uninstall PixView, because winget leaves the shortcut behind.
 
 ## Making it the default viewer
 
@@ -51,7 +53,7 @@ Windows 10/11 does not let programs make themselves the default app silently, so
 From the command line:
 
 - `PixView.exe --register` adds PixView to "Open with" for the current user (no admin rights needed) and opens Settings → Default apps. Registration remembers where the exe is, so run it again if you move the exe.
-- `PixView.exe --unregister` removes it.
+- `PixView.exe --unregister` removes it, together with the Start menu shortcut.
 
 Settings are stored in `HKCU\Software\PixView\Settings`.
 

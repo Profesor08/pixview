@@ -37,6 +37,8 @@ namespace PixView
                 e.Handled = true;
             };
 
+            StartMenu.AddOnceForWinget();
+
             // before the Open dialog or our window can appear on screen
             Backdrop.Capture();
 

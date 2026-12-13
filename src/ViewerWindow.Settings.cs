@@ -39,7 +39,6 @@ namespace PixView
             {
                 Background = cardBrush,
                 CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(28, 22, 28, 24),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 MaxWidth = 620
@@ -57,11 +56,21 @@ namespace PixView
             Activated += (s, e) => { if (OverlayOpen && overlayRefresh != null) overlayRefresh(); };
         }
 
-        void ShowOverlay(UIElement content, double width, Action refresh)
+        void ShowOverlay(FrameworkElement content, double width, Action refresh)
         {
             if (slideTimer.IsEnabled) ToggleSlideshow();
             overlayCard.Width = width;
-            overlayCard.Child = content;
+            // The card's padding is the content's margin, inside the scroll area: the close button
+            // reaches into it and would be clipped otherwise.
+            content.Margin = new Thickness(28, 12, 24, 14);
+            // scrolls when the card is taller than the window (small screens, high scaling, windowed mode)
+            overlayCard.Child = new ScrollViewer
+            {
+                Content = content,
+                Margin = new Thickness(0, 10, 4, 10),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Focusable = false
+            };
             overlayRefresh = refresh;
             overlay.Visibility = Visibility.Visible;
         }
@@ -103,6 +112,19 @@ namespace PixView
                     }));
                 panel.Children.Add(buttons);
                 panel.Children.Add(Paragraph(L.T("set_hint"), 12, mutedBrush));
+
+                // --- Start menu
+                panel.Children.Add(SectionTitle(L.T("set_start")));
+                bool inStart = StartMenu.HasShortcut;
+                var start = new WrapPanel();
+                start.Children.Add(PillButton(L.T(inStart ? "start_remove" : "start_add"), !inStart, () =>
+                {
+                    try { if (inStart) StartMenu.Remove(); else StartMenu.Add(); }
+                    catch (Exception ex) { ShowToast(L.F("error", ex.Message)); }
+                    fill();
+                }));
+                panel.Children.Add(start);
+                panel.Children.Add(Paragraph(L.T("start_hint"), 12, mutedBrush));
 
                 // --- language
                 panel.Children.Add(SectionTitle(L.T("set_language")));

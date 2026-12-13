@@ -43,7 +43,7 @@ namespace PixView
             get { return Exts.Length; }
         }
 
-        static string ExePath
+        public static string ExePath
         {
             get { return Process.GetCurrentProcess().MainModule.FileName; }
         }
@@ -71,6 +71,7 @@ namespace PixView
             try
             {
                 UnregisterSilent();
+                if (StartMenu.HasShortcut) StartMenu.Remove();
                 MessageBox.Show(L.T("unreg_done"), AppName, MessageBoxButton.OK, MessageBoxImage.Information);
                 return 0;
             }
@@ -214,6 +215,13 @@ namespace PixView
         {
             get { var v = Get("DefaultAsked"); return v is int && (int)v != 0; }
             set { Set("DefaultAsked", value ? (object)1 : null); }
+        }
+
+        // a winget copy already added its Start menu shortcut
+        public static bool ShortcutOffered
+        {
+            get { var v = Get("ShortcutOffered"); return v is int && (int)v != 0; }
+            set { Set("ShortcutOffered", value ? (object)1 : null); }
         }
     }
 }
