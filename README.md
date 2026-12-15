@@ -18,6 +18,7 @@ PixView is a free, open-source image viewer for Windows 10 and 11: a single ~300
 - **Opens in a blink.** A tiny native exe: no Electron, no runtime to download, no splash screen.
 - **Picasa-style viewing.** The photo floats over the dimmed desktop — or fills the whole screen. Esc closes it.
 - **Filmstrip** of the whole folder at the bottom: drag it, scroll it, page with the arrow keys.
+- **Same order as Explorer**: files follow the sorting of the Explorer window that shows the folder, or go by name when there is none.
 - **Smooth zoom** towards the cursor, fit to screen / 1:1, pan, rotate, slideshow.
 - **Modern formats:** HEIC/HEIF (iPhone photos), AVIF, WebP, JPEG XL, camera RAW (CR2, CR3, NEF, ARW, DNG…), animated GIF, APNG, WebP and AVIF, multi-page TIFF.
 - **Rare formats too,** with its own decoders: TGA, QOI, Radiance HDR, PCX, PBM/PGM/PPM/PAM, ICNS, EMF/WMF.

@@ -571,7 +571,17 @@ namespace PixView
             if (mustInclude != null && !list.Any(f => string.Equals(f, mustInclude, StringComparison.OrdinalIgnoreCase)))
                 list.Add(mustInclude);
             list.Sort((a, b) => Native.StrCmpLogicalW(Path.GetFileName(a), Path.GetFileName(b)));
-            return list.ToArray();
+
+            // Follow the Explorer window showing this folder; files it doesn't list stay at the end, by name.
+            var shown = list.Count > 1 ? ExplorerOrder.Get(folder) : null;
+            if (shown == null) return list.ToArray();
+            var place = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < shown.Count; i++) place[Path.GetFileName(shown[i])] = i;
+            return list.OrderBy(f =>
+            {
+                int i;
+                return place.TryGetValue(Path.GetFileName(f), out i) ? i : int.MaxValue;
+            }).ToArray();
         }
 
         // ================================================================ navigation & loading
