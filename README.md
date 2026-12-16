@@ -147,6 +147,17 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 Output: `bin\PixView.exe`. No SDK is needed: the build uses the `csc.exe` that comes with Windows (WPF on .NET Framework 4.x, which ships with every Windows 10/11). Pushing a `v*` tag builds the exe on GitHub Actions and publishes a release.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Signing is being set up: releases stay unsigned until SignPath Foundation accepts the project. To see whether your copy is signed, open the file's Properties → Digital Signatures.
+
+- Committers and reviewers: [Profesor08](https://github.com/Profesor08)
+- Approvers: [Profesor08](https://github.com/Profesor08)
+
+Privacy policy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
 ## License
 
 Copyright © 2026 Profesor08

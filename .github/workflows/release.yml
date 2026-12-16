@@ -1,4 +1,7 @@
 # Pushing a tag like v1.0.0 builds PixView.exe and publishes it as a GitHub release.
+#
+# The exe is signed through SignPath once the repository has the variable SIGNPATH_ORGANIZATION_ID
+# and the secret SIGNPATH_API_TOKEN. Without the variable the release is published unsigned.
 name: Release
 
 on:
@@ -7,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: read # SignPath reads the job details and the artifact
 
 jobs:
   release:
@@ -19,11 +23,46 @@ jobs:
         run: ./build.ps1
 
       - name: Check version
+        id: version
         shell: pwsh
         run: |
           $tag = '${{ github.ref_name }}'.TrimStart('v')
           $file = (Get-Item bin/PixView.exe).VersionInfo.FileVersion
           if (-not $file.StartsWith($tag)) { throw "Tag $tag does not match AssemblyFileVersion $file in src/AssemblyInfo.cs" }
+          "version=$file" >> $env:GITHUB_OUTPUT
+
+      - name: Upload unsigned exe
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: PixView-unsigned
+          path: bin/PixView.exe
+          if-no-files-found: error
+
+      # every release is approved by hand in SignPath, the job waits for that up to 4 hours
+      - name: Sign
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: pixview
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.version) }}
+
+      - name: Check signature
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature signed/PixView.exe
+          if ($signature.Status -ne 'Valid') { throw "Bad signature: $($signature.Status) $($signature.StatusMessage)" }
+          Copy-Item signed/PixView.exe bin/PixView.exe -Force
 
       - name: Checksum
         id: sum
@@ -41,3 +80,5 @@ jobs:
             **Download `PixView.exe` below and run it** — no installation, no admin rights. Or: `winget install Profesor08.PixView`
 
             SHA256: `${{ steps.sum.outputs.sha256 }}`
+
+            [Code signing policy](https://github.com/Profesor08/pixview#code-signing-policy)
